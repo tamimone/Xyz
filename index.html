@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediRoute - Emergency Medicine Network</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <style>
+        :root {
+            --teal: #005f56;
+            --mint-light: #e8f7f4;
+            --mint-accent: #2ecc71;
+            --white: #ffffff;
+            --gray-bg: #f8f9fa;
+            --dark-text: #2c3e50;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f0f3f2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Mobile Container App Layout */
+        .app-container {
+            width: 100%;
+            max-width: 420px;
+            height: 90vh;
+            background-color: var(--gray-bg);
+            border-radius: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* Screens Management */
+        .screen {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            overflow-y: auto;
+            padding: 20px;
+            padding-bottom: 80px;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* Header Style */
+        .app-header {
+            background-color: var(--teal);
+            color: var(--white);
+            padding: 15px 20px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Branding / Welcome Screen */
+        .welcome-screen {
+            background: linear-gradient(135deg, var(--teal) 0%, #00443e 100%);
+            color: var(--white);
+            text-align: center;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .logo-area icon {
+            font-size: 4rem;
+            color: var(--mint-accent);
+        }
+
+        /* Forms & Inputs */
+        .form-group {
+            margin-bottom: 15px;
+            width: 100%;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: var(--dark-text);
+            font-size: 0.9rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        .form-control:focus {
+            border-color: var(--teal);
+        }
+
+        /* Buttons */
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 10px;
+        }
+
+        .btn-primary {
+            background-color: var(--teal);
+            color: var(--white);
+        }
+
+        .btn-accent {
+            background-color: var(--mint-accent);
+            color: var(--white);
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 2px solid var(--white);
+            color: var(--white);
+        }
+
+        /* Navigation Bar */
+        .nav-bar {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            background-color: var(--white);
+            display: none;
+            justify-content: space-around;
+            padding: 10px 0;
+            border-top: 1px solid #eee;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+            z-index: 100;
+        }
+
+        .nav-item {
+            text-align: center;
+            color: #7f8c8d;
+            cursor: pointer;
+            font-size: 0.8rem;
+            flex: 1;
+        }
+
+        .nav-item i {
+            font-size: 1.3rem;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .nav-item.active {
+            color: var(--teal);
+        }
+
+        /* Feed Cards Styles */
+        .card {
+            background: var(--white);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            position: relative;
+            border-left: 5px solid var(--teal);
+        }
+
+        .card.emergency {
+            border-left: 5px solid #e74c3c;
+        }
+
+        .badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            color: white;
+        }
+
+        .badge.normal { background-color: var(--teal); }
+        .badge.emergency { background-color: #e74c3c; }
+
+        .card-img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin: 10px 0;
+            background-color: #eee;
+        }
+
+        /* Custom Notification Toast */
+        .notification-toast {
+            position: absolute;
+            top: -100px;
+            left: 5%;
+            width: 90%;
+            background-color: #e74c3c;
+            color: white;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 1000;
+            transition: transform 0.5s ease-in-out;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .notification-toast.show {
+            transform: translateY(120px);
+        }
+
+        /* Type Choice (Normal/Emergency) Radio Cards */
+        .type-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .type-box {
+            flex: 1;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .type-box.selected[data-type="normal"] {
+            border-color: var(--teal);
+            background-color: var(--mint-light);
+            color: var(--teal);
+        }
+
+        .type-box.selected[data-type="emergency"] {
+            border-color: #e74c3c;
+            background-color: #fde8e8;
+            color: #e74c3c;
+        }
+
+        /* Image Placeholder Box */
+        .image-uploader {
+            border: 2px dashed #bbb;
+            padding: 20px;
+            text-align: center;
+            border-radius: 10px;
+            cursor: pointer;
+            background-color: #fff;
+            margin-bottom: 15px;
+        }
+
+        .image-uploader img {
+            max-width: 100%;
+            max-height: 120px;
+            display: none;
+            margin-top: 10px;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <div id="notificationToast" class="notification-toast">
+            <i class="fas fa-bell-exclamation fa-lg"></i>
+            <div>
+                <strong>জরুরী ওষুধের রিকোয়েস্ট!</strong>
+                <p id="notifyText" style="font-size: 0.85rem; margin-top: 2px;"></p>
+            </div>
+        </div>
+
+        <div id="screenWelcome" class="screen welcome-screen active">
+            <div style="margin-bottom: 30px;">
+                <i class="fas fa-hand-holding-medical" style="font-size: 5rem; color: var(--mint-accent);"></i>
+                <h1 style="font-size: 2.2rem; margin-top: 10px;">MediRoute</h1>
+                <p style="font-size: 0.9rem; opacity: 0.8;">প্রত্যন্ত অঞ্চলে জীবন রক্ষাকারী ওষুধ সরবরাহ নেটওয়ার্ক</p>
+            </div>
+            <button class="btn btn-outline" onclick="switchScreen('screenRegister')">শুরু করুন</button>
+        </div>
+
+        <div id="screenRegister" class="screen" style="background-color: white;">
+            <h2 style="color: var(--teal); margin-bottom: 20px; text-align: center;">প্রোফাইল তৈরি করুন</h2>
+            
+            <div class="form-group">
+                <label>আপনার নাম</label>
+                <input type="text" id="regName" class="form-control" placeholder="নাম লিখুন">
+            </div>
+            <div class="form-group">
+                <label>মোবাইল নম্বর</label>
+                <input type="tel" id="regPhone" class="form-control" placeholder="01XXXXXXXXX">
+            </div>
+            <div class="form-group"><label>বিভাগ (Type & Enter)</label><input type="text" id="regDiv" class="form-control" placeholder="যেমন: ঢাকা"></div>
+            <div class="form-group"><label>জেলা (Type & Enter)</label><input type="text" id="regDist" class="form-control" placeholder="যেমন: গাজীপুর"></div>
+            <div class="form-group"><label>উপজেলা (Type & Enter)</label><input type="text" id="regUpazila" class="form-control" placeholder="যেমন: কালিয়াকৈর"></div>
+            <div class="form-group"><label>ইউনিয়ন (Type & Enter)</label><input type="text" id="regUnion" class="form-control" placeholder="যেমন: সূত্রাপুর"></div>
+            <div class="form-group"><label>গ্রাম (শুধুমাত্র তথ্যের জন্য)</label><input type="text" id="regVillage" class="form-control" placeholder="যেমন: পূর্বপাড়া"></div>
+            
+            <button class="btn btn-primary" onclick="handleRegistration()">অ্যাকাউন্ট তৈরি ও লগইন</button>
+        </div>
+
+        <div id="screenHome" class="screen">
+            <div class="app-header" style="margin: -20px -20px 20px -20px;">
+                <span>MediRoute ফিড</span>
+                <i class="fas fa-heartbeat"></i>
+            </div>
+            <div id="feedContainer">
+                </div>
+        </div>
+
+        <div id="screenCreate" class="screen">
+            <div class="app-header" style="margin: -20px -20px 20px -20px;">
+                <span>নতুন ওষুধের রিকোয়েস্ট</span>
+            </div>
+
+            <div class="form-group">
+                <label>ওষুধের নাম</label>
+                <input type="text" id="reqMedName" class="form-control" placeholder="ওষুধের নাম লিখুন">
+            </div>
+
+            <label style="font-weight: bold; font-size: 0.9rem; display: block; margin-bottom: 5px;">রিকোয়েস্টের ধরন</label>
+            <div class="type-selector">
+                <div class="type-box selected" data-type="normal" onclick="selectType('normal')">নরমাল (নোটিফিকেশন যাবে না)</div>
+                <div class="type-box" data-type="emergency" onclick="selectType('emergency')">জরুরী (নোটিফিকেশন যাবে)</div>
+            </div>
+
+            <div class="form-group">
+                <label>বিবরণ / অন্যান্য তথ্য</label>
+                <textarea id="reqDesc" class="form-control" rows="3" placeholder="কত পাতা লাগবে বা রোগীর সমস্যা লিখুন..."></textarea>
+            </div>
+
+            <label style="font-weight: bold; font-size: 0.9rem; display: block; margin-bottom: 5px;">ওষুধের ছবি তুলুন বা আপলোড করুন</label>
+            <div class="image-uploader" onclick="document.getElementById('imageInput').click()">
+                <i class="fas fa-camera fa-2x" style="color: #999;"></i>
+                <p style="font-size: 0.85rem; color: #777; margin-top: 5px;">এখানে ক্লিক করে ছবি সিলেক্ট করুন</p>
+                <img id="previewImg" src="#" alt="Preview">
+            </div>
+            <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="previewImage(this)">
+
+            <button class="btn btn-accent" onclick="submitRequest()">পোস্ট সাবমিট করুন</button>
+        </div>
+
+        <div id="screenMyRequests" class="screen">
+            <div class="app-header" style="margin: -20px -20px 20px -20px;">
+                <span>আমার রিকোয়েস্ট সমূহ</span>
+            </div>
+            <div id="myRequestsContainer"></div>
+        </div>
+
+        <div id="screenProfile" class="screen">
+            <div class="app-header" style="margin: -20px -20px 20px -20px;">
+                <span>আমার প্রোফাইল</span>
+            </div>
+            <div style="text-align: center; margin-bottom: 20px;">
+                <i class="fas fa-user-circle fa-4xl" style="font-size: 4rem; color: var(--teal);"></i>
+                <h3 id="profName" style="margin-top: 10px;">ব্যবহারকারীর নাম</h3>
+            </div>
+            <div class="card" style="border-left: 5px solid var(--mint-accent);">
+                <p><strong><i class="fas fa-phone"></i> ফোন নম্বর:</strong> <span id="profPhone"></span></p><br>
+                <p><strong><i class="fas fa-map-marker-alt"></i> বিভাগ:</strong> <span id="profDiv"></span></p>
+                <p><strong><i class="fas fa-map-marker-alt"></i> জেলা:</strong> <span id="profDist"></span></p>
+                <p><strong><i class="fas fa-map-marker-alt"></i> উপজেলা:</strong> <span id="profUpazila"></span></p>
+                <p><strong><i class="fas fa-map-marker-alt"></i> ইউনিয়ন:</strong> <span id="profUnion"></span></p>
+                <p><strong><i class="fas fa-home"></i> গ্রাম:</strong> <span id="profVillage"></span></p>
+            </div>
+            <button class="btn btn-primary" onclick="logout()">লগআউট করুন</button>
+        </div>
+
+        <div class="nav-bar" id="appNavBar">
+            <div class="nav-item active" onclick="switchScreen('screenHome')">
+                <i class="fas fa-home"></i>ফিড
+            </div>
+            <div class="nav-item" onclick="switchScreen('screenCreate')">
+                <i class="fas fa-plus-circle"></i>পোস্ট করুন
+            </div>
+            <div class="nav-item" onclick="switchScreen('screenMyRequests')">
+                <i class="fas fa-list-alt"></i>আমার তালিকা
+            </div>
+            <div class="nav-item" onclick="switchScreen('screenProfile')">
+                <i class="fas fa-user"></i>প্রোফাইল
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // App Core State
+        let currentUser = null;
+        let selectedRequestType = 'normal';
+        let currentUploadedImageBase64 = '';
+
+        // Data Storage Structure (Mock Database using localStorage for independent test safety)
+        let globalRequests = JSON.parse(localStorage.getItem('mediRoute_requests')) || [];
+
+        // Screen Switcher
+        function switchScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+
+            // Update Nav Highlights
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            if(screenId === 'screenHome') document.querySelectorAll('.nav-item')[0].classList.add('active');
+            if(screenId === 'screenCreate') document.querySelectorAll('.nav-item')[1].classList.add('active');
+            if(screenId === 'screenMyRequests') document.querySelectorAll('.nav-item')[2].classList.add('active');
+            if(screenId === 'screenProfile') document.querySelectorAll('.nav-item')[3].classList.add('active');
+
+            // Refresh specific screen content
+            if(screenId === 'screenHome') renderFeed();
+            if(screenId === 'screenMyRequests') renderMyRequests();
+        }
+
+        // Handle User Profile Registration
+        function handleRegistration() {
+            const name = document.getElementById('regName').value.trim();
+            const phone = document.getElementById('regPhone').value.trim();
+            const division = document.getElementById('regDiv').value.trim();
+            const district = document.getElementById('regDist').value.trim();
+            const upazila = document.getElementById('regUpazila').value.trim();
+            const union = document.getElementById('regUnion').value.trim();
+            const village = document.getElementById('regVillage').value.trim();
+
+            if(!name || !phone || !division || !district || !upazila || !union || !village) {
+                alert('অনুগ্রহ করে সব তথ্য টাইপ করে সাবমিট করুন!');
+                return;
+            }
+
+            currentUser = { name, phone, division, district, upazila, union, village };
+            localStorage.setItem('mediRoute_user', JSON.stringify(currentUser));
+
+            // Set Profile UI texts
+            document.getElementById('profName').innerText = name;
+            document.getElementById('profPhone').innerText = phone;
+            document.getElementById('profDiv').innerText = division;
+            document.getElementById('profDist').innerText = district;
+            document.getElementById('profUpazila').innerText = upazila;
+            document.getElementById('profUnion').innerText = union;
+            document.getElementById('profVillage').innerText = village;
+
+            // Show Navigation and go to Home Feed
+            document.getElementById('appNavBar').style.display = 'flex';
+            switchScreen('screenHome');
+        }
+
+        // Selection for Request Type
+        function selectType(type) {
+            selectedRequestType = type;
+            document.querySelectorAll('.type-box').forEach(box => box.classList.remove('selected'));
+            document.querySelector(`.type-box[data-type="${type}"]`).classList.add('selected');
+        }
+
+        // Image conversion to string for runtime storage
+        function previewImage(input) {
+            const file = input.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById('previewImg');
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                    currentUploadedImageBase64 = e.target.result; // Pure Image String
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Submit Prescription/Medicine Request
+        function submitRequest() {
+            const medicineName = document.getElementById('reqMedName').value.trim();
+            const description = document.getElementById('reqDesc').value.trim();
+
+            if(!medicineName) {
+                alert('ওষুধের নাম আবশ্যিক!');
+                return;
+            }
+
+            const newRequest = {
+                id: 'REQ_' + Date.now(),
+                userName: currentUser.name,
+                userPhone: currentUser.phone,
+                userDivision: currentUser.division,
+                userDistrict: currentUser.district,
+                userUpazila: currentUser.upazila,
+                userUnion: currentUser.union,
+                userVillage: currentUser.village,
+                medicineName: medicineName,
+                type: selectedRequestType,
+                description: description,
+                image: currentUploadedImageBase64 || 'https://via.placeholder.com/400x180?text=No+Image+Uploaded',
+                status: 'Open'
+            };
+
+            // Add to database array
+            globalRequests.unshift(newRequest);
+            localStorage.setItem('mediRoute_requests', JSON.stringify(globalRequests));
+
+            // Trigger Notification Rule Evaluation Process
+            triggerNotificationSystem(newRequest);
+
+            // Clean Form Inputs
+            document.getElementById('reqMedName').value = '';
+            document.getElementById('reqDesc').value = '';
+            document.getElementById('previewImg').style.display = 'none';
+            currentUploadedImageBase64 = '';
+            
+            // Back to Feed
+       switchScreen('screenHome');
+        }
+
+        // Emergency Logic Engine: Match Division, District, Upazila, Union
+        function triggerNotificationSystem(request) {
+            if(request.type === 'emergency') {
+                // Check Match Requirement
+                if(
+                    request.userDivision.toLowerCase() === currentUser.division.toLowerCase() &&
+                    request.userDistrict.toLowerCase() === currentUser.district.toLowerCase() &&
+                    request.userUpazila.toLowerCase() === currentUser.upazila.toLowerCase() &&
+                    request.userUnion.toLowerCase() === currentUser.union.toLowerCase()
+                ) {
+                    // Show Instant UI Push Notification
+                    document.getElementById('notifyText').innerText = `${request.userUnion}, ${request.userVillage} এ জরুরি "${request.medicineName}" প্রয়োজন!`;
+                    const toast = document.getElementById('notificationToast');
+                    toast.classList.add('show');
+                    
+                    setTimeout(() => {
+                        toast.classList.remove('show');
+                    }, 5000); // Closes automatically after 5s
+                }
+            }
+        }
+
+        // Render Global Feed
+        function renderFeed() {
+            const feedContainer = document.getElementById('feedContainer');
+            feedContainer.innerHTML = '';
+
+            if(globalRequests.length === 0) {
+                feedContainer.innerHTML = `<div style="text-align:center; color:#888; margin-top:40px;"><i class="fas fa-folder-open fa-2x"></i><p style="margin-top:10px;">ফিড খালি আছে। কোনো পোস্ট নেই।</p></div>`;
+                return;
+            }
+
+            globalRequests.forEach(req => {
+                const isEmergency = req.type === 'emergency';
+                const card = document.createElement('div');
+                card.className = `card ${isEmergency ? 'emergency' : ''}`;
+                
+                card.innerHTML = `
+                    <span class="badge ${req.type}">${isEmergency ? 'জরুরী' : 'নরমাল'}</span>
+                    <h3 style="color:var(--teal); margin-bottom:5px;">${req.medicineName}</h3>
+                    <p style="font-size:0.85rem; color:#555;">রিলিজ ডেট: সদ্য পোস্ট করা</p>
+                    <p style="font-size:0.9rem; margin:8px 0; color:var(--dark-text);">${req.description}</p>
+                    <img class="card-img" src="${req.image}" alt="Medicine">
+                    <div style="font-size:0.85rem; background:#f0f2f1; padding:8px; border-radius:6px; margin-bottom:10px;">
+                        <i class="fas fa-map-pin" style="color:red;"></i> <b>লোকেশন:</b> ${req.userDivision}, ${req.userDistrict}, ${req.userUpazila}, ${req.userUnion}, ${req.userVillage}
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="font-size:0.85rem; color:#777;"><i class="fas fa-user"></i> ${req.userName}</span>
+                        ${req.status === 'Open' ? 
+                            `<a href="tel:${req.userPhone}" class="btn btn-accent" style="width:auto; padding:6px 12px; font-size:0.85rem; text-decoration:none;"><i class="fas fa-phone-alt"></i> কল করুন</a>` 
+                            : `<span style="color:gray; font-weight:bold;"><i class="fas fa-check-circle"></i> ওষুধ মিলেছে</span>`
+                        }
+                    </div>
+                `;
+                feedContainer.appendChild(card);
+            });
+        }
+
+        // Render User's own Requests Screen
+        function renderMyRequests() {
+            const container = document.getElementById('myRequestsContainer');
+            container.innerHTML = '';
+
+            const myData = globalRequests.filter(r => r.userPhone === currentUser.phone);
+
+            if(myData.length === 0) {
+                container.innerHTML = `<p style="text-align:center; color:#888; margin-top:40px;">আপনার কোনো রিকোয়েস্ট পোস্ট করা নেই।</p>`;
+                return;
+            }
+
+            myData.forEach(req => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <h3>${req.medicineName} (${req.type === 'emergency' ? 'জরুরী' : 'নরমাল'})</h3>
+                    <p style="margin:5px 0; font-size:0.9rem;">স্ট্যাটাস: <b>${req.status === 'Open' ? 'খোঁজা হচ্ছে' : 'পাওয়া গেছে'}</b></p>
+                    ${req.status === 'Open' ? 
+                        `<button class="btn btn-primary" style="padding:6px 10px; font-size:0.85rem;" onclick="markAsFound('${req.id}')">Mark as Found (পেয়েছি)</button>` : ''
+                    }
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // Change Status Logic
+        function markAsFound(requestId) {
+            globalRequests = globalRequests.map(r => {
+                if(r.id === requestId) {
+                    r.status = 'Found';
+                }
+                return r;
+            });
+            localStorage.setItem('mediRoute_requests', JSON.stringify(globalRequests));
+            renderMyRequests();
+        }
+
+        // Simple Logout Routine
+        function logout() {
+            localStorage.removeItem('mediRoute_user');
+            currentUser = null;
+            document.getElementById('appNavBar').style.display = 'none';
+            switchScreen('screenWelcome');
+        }
+
+        // Auto Login Check on Load
+        window.onload = function() {
+            // This ensures feed is strictly empty on first run as per your instruction.
+            const savedUser = localStorage.getItem('mediRoute_user');
+            if(savedUser) {
+                currentUser = JSON.parse(savedUser);
+                document.getElementById('profName').innerText = currentUser.name;
+                document.getElementById('profPhone').innerText = currentUser.phone;
+                document.getElementById('profDiv').innerText = currentUser.division;
+                document.getElementById('profDist').innerText = currentUser.district;
+                document.getElementById('profUpazila').innerText = currentUser.upazila;
+                document.getElementById('profUnion').innerText = currentUser.union;
+                document.getElementById('profVillage').innerText = currentUser.village;
+                
+                document.getElementById('appNavBar').style.display = 'flex';
+                switchScreen('screenHome');
+            }
+        }
+    </script>
+</body>
+</html>
